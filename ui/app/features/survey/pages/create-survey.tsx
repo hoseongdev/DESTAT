@@ -115,6 +115,15 @@ export default function CreateSurvey() {
         },
       ],
       value: parseEther(poolSize),
+    },
+    {
+      onError: (error) => {
+        console.error(error);
+        alert(
+          "설문 생성 실패: " +
+            ((error as any).shortMessage ?? (error as Error).message)
+        );
+      },
     });
     setSurveyMeta({
       title,

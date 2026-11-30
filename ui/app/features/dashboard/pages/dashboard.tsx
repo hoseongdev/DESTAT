@@ -100,7 +100,7 @@ export default function Dashboard({ loaderData }: Route.ComponentProps) {
           periodMessage={"last 6 months"}
         />
       </div>
-      <div className="grid grid-cols-2 mt-5 gap-5">
+      <div className="grid grid-cols-2 mt-5 gap-5 w-full">
         <TrendChart
           title={"Live Surveys"}
           description={"Daily live survey count"}
