@@ -89,6 +89,7 @@ export default function CreateSurvey() {
     options: string[];
   }
   const createSurvey = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const questionsData = formData.getAll("q") as string[];
     const questions = questionsData.map((q, i) => {
@@ -123,6 +124,9 @@ export default function CreateSurvey() {
           "설문 생성 실패: " +
             ((error as any).shortMessage ?? (error as Error).message)
         );
+      },
+      onSuccess: (hash) => {
+        console.log("tx hash:", hash);
       },
     });
     setSurveyMeta({
