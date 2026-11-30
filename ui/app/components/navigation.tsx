@@ -1,8 +1,7 @@
 import { Link } from "react-router";
 
-import { rabbykit } from "~/root";
+import WalletButton from "~/components/wallet-button";
 
-import { Button } from "~/components/ui/button";
 import {
   NavigationMenu,
   NavigationMenuContent,
@@ -164,13 +163,7 @@ export default function Navigation() {
             </NavigationMenuItem>
           </NavigationMenuList>
         </NavigationMenu>
-        <Button
-          onClick={() => {
-            rabbykit.open();
-          }}
-        >
-          Connect
-        </Button>
+        <WalletButton />
       </div>
     </nav>
   );

@@ -1,4 +1,7 @@
 import { Form } from "react-router";
+import { useWriteContract } from "wagmi";
+import { parseEther } from "viem";
+import { SURVEY_FACTORY, SURVEY_FACTORY_ABI } from "~/constant";
 import { Button } from "~/components/ui/button";
 import {
   Card,
@@ -11,13 +14,14 @@ import { Input } from "~/components/ui/input";
 import type { Route } from "./+types/create-survey";
 import { useState } from "react";
 
-export const action = async ({ request }: Route.ActionArgs) => {
-  const formData = await request.formData();
-  console.log(formData);
-};
+// export const action = async ({ request }: Route.ActionArgs) => {
+//   const formData = await request.formData();
+//   console.log(formData);
+// };
 
 // [2, 3, 2]
 export default function CreateSurvey() {
+  const { writeContract } = useWriteContract();
   const [options, setOptions] = useState([1]);
   const [image, setImage] = useState("");
 
@@ -47,6 +51,40 @@ export default function CreateSurvey() {
     setOptions(options.map((o, j) => (i == j ? o - 1 : o)));
   };
 
+  interface Question {
+    question: string;
+    options: string[];
+  }
+  const createSurvey = (e: React.FormEvent<HTMLFormElement>) => {
+    const formData = new FormData(e.currentTarget);
+    const questionsData = formData.getAll("q") as string[];
+    const questions = questionsData.map((q, i) => {
+      const options = formData.getAll(i.toString()) as string[];
+      return {
+        question: q,
+        options,
+      } as const;
+    });
+    const title = formData.get("title") as string;
+    const description = formData.get("description") as string;
+    const targetNumber = formData.get("target") as string;
+    const poolSize = formData.get("pool") as string;
+    writeContract({
+      address: SURVEY_FACTORY,
+      abi: SURVEY_FACTORY_ABI,
+      functionName: "createSurvey",
+      args: [
+        {
+          title,
+          description,
+          targetNumber: BigInt(targetNumber),
+          questions,
+        },
+      ],
+      value: parseEther(poolSize),
+    });
+  };
+
   return (
     <div className="flex justify-center w-full">
       <Card className="w-full max-w-xl">
@@ -57,7 +95,7 @@ export default function CreateSurvey() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Form method="post" encType="multipart/form-data">
+          <Form onSubmit={(e) => createSurvey(e)} encType="multipart/form-data">
             <label className="flex flex-col mb-4">
               <h1 className="font-bold">Title</h1>
               <Input type="text" name="title" />
@@ -65,6 +103,14 @@ export default function CreateSurvey() {
             <label className="flex flex-col mb-4">
               <h1 className="font-bold">Description</h1>
               <Input type="text" name="description" />
+            </label>
+            <label className="flex flex-col mb-4">
+              <h1 className="font-bold mb-2">Target Number</h1>
+              <Input type="text" name="target" />
+            </label>
+            <label className="flex flex-col mb-4">
+              <h1 className="font-bold mb-2">Reward Pool Size</h1>
+              <Input type="text" name="pool" placeholder="ex) 50(ETH)" />
             </label>
 
             <h1 className="font-bold mb-2">Questions</h1>
