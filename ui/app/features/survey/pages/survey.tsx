@@ -11,6 +11,9 @@ import {
   CardFooter,
 } from "~/components/ui/card";
 import MessageBubble from "../components/message-bubble";
+import { useAccount, useReadContract, useWriteContract } from "wagmi";
+import { useEffect, useState } from "react";
+import { SURVEY_ABI } from "../constant";
 import { Input } from "~/components/ui/input";
 import type { Route } from "./+types/survey";
 
@@ -86,7 +89,82 @@ const questions: Questions[] = [
   },
 ];
 
-export default function Survey() {
+export default function Survey({ params }: Route.ComponentProps) {
+  const { address } = useAccount();
+  const { writeContract } = useWriteContract();
+
+  const { data: questions } = useReadContract({
+    address: params.surveyId as `0x${string}`,
+    abi: SURVEY_ABI,
+    functionName: "getQuestions",
+    args: [],
+  });
+
+  const { data: answers } = useReadContract({
+    address: params.surveyId as `0x${string}`,
+    abi: SURVEY_ABI,
+    functionName: "getAnswers",
+    args: [],
+  });
+
+  const { data: target } = useReadContract({
+    address: params.surveyId as `0x${string}`,
+    abi: SURVEY_ABI,
+    functionName: "targetNumber",
+    args: [],
+  });
+
+  const submitAnswer = (e: React.FormEvent<HTMLFormElement>) => {
+    if (!address) {
+      alert("Please connect wallet before submiting answer");
+      return;
+    }
+    const formData = new FormData(e.currentTarget);
+    const answers: number[] = [];
+    for (const value of formData.values()) {
+      answers.push(Number(value));
+    }
+    writeContract({
+      address: params.surveyId as `0x${string}`,
+      abi: SURVEY_ABI,
+      functionName: "submitAnswer",
+      args: [
+        {
+          respondent: address,
+          answers,
+        },
+      ],
+    });
+  };
+
+  const [counts, setCounts] = useState<Number[][]>([]);
+  const [isAnswered, setIsAnswered] = useState(false);
+
+  const countAnswers = () => {
+    // 0:[0,0,0] --> 0:[1,0,0]
+    // 1:[0,0,1]
+    if (!target) return;
+    return questions?.map((q, i) => {
+      const count = Array.from({ length: q.options.length }).fill(
+        0
+      ) as number[];
+      answers?.map((answer) => count[answer.answers[i]]++);
+      // return count;
+      return count.map((n) => (n / Number(target)) * 100);
+    });
+  };
+
+  useEffect(() => {
+    if (!answers || !questions || !address) {
+      return;
+    }
+    setIsAnswered(answers.some((answer) => answer.respondent === address));
+    const result = countAnswers();
+    if (result) {
+      setCounts(result);
+    }
+  }, [answers, questions, address, target]);
+
   return (
     <div className="grid grid-cols-3 w-screen gap-3">
       <Card className="col-span-2">
@@ -98,11 +176,11 @@ export default function Survey() {
             This is a sample survey. Let's join to get rewards
           </CardDescription>
         </CardHeader>
-        {false ? (
+        {isAnswered ? (
           <CardContent className="overflow-y-auto h-[70vh]">
             <h1 className="font-semibold text-xl">Survey Progress</h1>
             <div className="flex flex-col gap-5">
-              {questions.map((q, i) => (
+              {questions?.map((q, i) => (
                 <div className="flex flex-col">
                   <h1>{q.question}</h1>
                   <div className="flex flex-col pl-2 gap-1">
@@ -112,7 +190,10 @@ export default function Survey() {
                           {o}
                         </div>
                         <div className="w-full bg-gray-200 h-5 rounded-full">
-                          <div className="bg-blue-400 w-14 h-5 rounded-full"></div>
+                          <div
+                            className="bg-blue-400 h-5 rounded-full"
+                            style={{ width: `${counts[i]?.[j] ?? 0}%` }}
+                          ></div>
                         </div>
                       </div>
                     ))}
@@ -123,8 +204,12 @@ export default function Survey() {
           </CardContent>
         ) : (
           <CardContent>
-            <Form method="post" className="grid grid-cols-2">
-              {questions.map((q, i) => (
+            <Form
+              onSubmit={(e) => submitAnswer(e)}
+              method="post"
+              className="grid grid-cols-2"
+            >
+              {questions?.map((q, i) => (
                 <div className="flex flex-col">
                   <span className="mt-5 mb-1">{q.question}</span>
                   {q.options.map((o, j) => (

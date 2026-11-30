@@ -1,7 +1,7 @@
 import { Form } from "react-router";
 import { useWriteContract } from "wagmi";
 import { parseEther } from "viem";
-import { SURVEY_FACTORY, SURVEY_FACTORY_ABI } from "~/constant";
+import { SURVEY_FACTORY, SURVEY_FACTORY_ABI } from "../constant";
 import { Button } from "~/components/ui/button";
 import {
   Card,
