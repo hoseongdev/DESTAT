@@ -14,15 +14,15 @@ import Navigation from "./components/navigation";
 
 import { createModal } from "@rabby-wallet/rabbykit";
 import { createConfig, http } from "@wagmi/core";
-import { hardhat } from "@wagmi/core/chains";
+import { kairos } from "@wagmi/core/chains";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { WagmiProvider } from "wagmi";
 
 export const config = createConfig({
-  chains: [hardhat],
+  chains: [kairos],
   transports: {
-    [hardhat.id]: http(),
+    [kairos.id]: http(),
   },
 });
 

@@ -4,7 +4,7 @@ import type { Route } from "./+types/all-survey";
 import { SURVEY_ABI, SURVEY_FACTORY, SURVEY_FACTORY_ABI } from "../constant";
 import { useEffect, useState } from "react";
 import { createPublicClient, getContract, http } from "viem";
-import { hardhat } from "viem/chains";
+import { kairos } from "viem/chains";
 
 interface SurveyMeta {
   title: string;
@@ -40,7 +40,7 @@ export default function AllSurveys({ loaderData }: Route.ComponentProps) {
 
   const onChainLoader = async () => {
     const client = createPublicClient({
-      chain: hardhat,
+      chain: kairos,
       transport: http(),
     });
     const surveyFactoryContract = getContract({
