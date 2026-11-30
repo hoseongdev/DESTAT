@@ -1,6 +1,11 @@
 import { Form } from "react-router";
-import { useWriteContract } from "wagmi";
-import { parseEther } from "viem";
+import {
+  useAccount,
+  useWaitForTransactionReceipt,
+  useWriteContract,
+} from "wagmi";
+import { decodeEventLog, parseEther } from "viem";
+import { supabase } from "~/postgres/supaclient";
 import { SURVEY_FACTORY, SURVEY_FACTORY_ABI } from "../constant";
 import { Button } from "~/components/ui/button";
 import {
@@ -12,22 +17,50 @@ import {
 } from "~/components/ui/card";
 import { Input } from "~/components/ui/input";
 import type { Route } from "./+types/create-survey";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-// export const action = async ({ request }: Route.ActionArgs) => {
-//   const formData = await request.formData();
-//   console.log(formData);
-// };
+export const action = async ({ request }: Route.ActionArgs) => {
+  const formData = await request.formData();
+  const metadata = JSON.parse(formData.get("metadata") as string);
+  const imageFile = formData.get("image") as File;
+
+  const { data, error } = await supabase.storage
+    .from("images")
+    .upload(metadata.id, imageFile);
+  if (!error) {
+    const publicUrl = await supabase.storage
+      .from("images")
+      .getPublicUrl(data.path);
+    const { data: survey, error } = await supabase.from("survey").insert({
+      id: metadata.id,
+      title: metadata.title,
+      description: metadata.description,
+      target_number: metadata.targetNumber,
+      reward_amount: metadata.rewardAmount,
+      image: publicUrl.data.publicUrl,
+      questions: metadata.questions,
+      owner: metadata.owner,
+    });
+    console.log(error);
+  }
+};
 
 // [2, 3, 2]
 export default function CreateSurvey() {
-  const { writeContract } = useWriteContract();
   const [options, setOptions] = useState([1]);
   const [image, setImage] = useState("");
+  const [formImage, setFormImage] = useState<File>();
+  const { data: hash, writeContract } = useWriteContract();
+  const { data: receipt, isFetched } = useWaitForTransactionReceipt({
+    hash,
+  });
+  const [surveyMeta, setSurveyMeta] = useState({});
+  const { address } = useAccount();
 
   const uploadFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files) {
       const file = e.target.files[0];
+      setFormImage(file);
       const reader = new FileReader();
       reader.onloadend = () => {
         setImage(reader.result as string);
@@ -55,7 +88,7 @@ export default function CreateSurvey() {
     question: string;
     options: string[];
   }
-  const createSurvey = (e: React.FormEvent<HTMLFormElement>) => {
+  const createSurvey = async (e: React.FormEvent<HTMLFormElement>) => {
     const formData = new FormData(e.currentTarget);
     const questionsData = formData.getAll("q") as string[];
     const questions = questionsData.map((q, i) => {
@@ -83,7 +116,44 @@ export default function CreateSurvey() {
       ],
       value: parseEther(poolSize),
     });
+    setSurveyMeta({
+      title,
+      description,
+      targetNumber,
+      rewardAmount: Number(poolSize) / Number(targetNumber),
+      questions,
+      owner: address,
+    });
   };
+
+  useEffect(() => {
+    if (!isFetched || !receipt || !formImage) return;
+    const callAction = async () => {
+      let contractAddress;
+      for (const log of receipt?.logs) {
+        const event = decodeEventLog({
+          abi: SURVEY_FACTORY_ABI,
+          data: log.data,
+          topics: log.topics,
+        });
+        if (event.eventName === "SurveyCreated") {
+          contractAddress = event.args.survey;
+        }
+      }
+      const formData = new FormData();
+      const newSurveyMeta = {
+        ...surveyMeta,
+        id: contractAddress,
+      };
+      formData.append("metadata", JSON.stringify(newSurveyMeta));
+      formData.append("image", formImage);
+      await fetch("/survey/create", {
+        method: "post",
+        body: formData,
+      });
+    };
+    callAction();
+  }, [receipt]);
 
   return (
     <div className="flex justify-center w-full">

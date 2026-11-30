@@ -19,8 +19,11 @@
     "@wagmi/core": "^2.22.1",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.4.0",
+    "dotenv": "^18.0.10",
+    "drizzle-orm": "^0.45.4",
     "isbot": "^5.1.36",
     "lucide-react": "^1.55.0",
+    "postgres": "^4.2.0",
     "radix-ui": "^1.8.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -37,7 +40,10 @@
     "@types/node": "^22",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",
+    "drizzle-kit": "^0.31.11",
+    "supabase": "^3.4.0",
     "tailwindcss": "^4.2.2",
+    "tsx": "^4.23.15",
     "typescript": "^5.9.3",
     "vite": "^8.0.3"
   }
