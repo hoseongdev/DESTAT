@@ -22,7 +22,7 @@ export default function SurveyCard({
   description: string;
   view: number;
   count: number;
-  image: string;
+  image: string | null;
   address: string;
 }) {
   return (
@@ -45,7 +45,7 @@ export default function SurveyCard({
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <img className="rounded-2xl" src={image} />
+          <img className="rounded-2xl" src={image ?? ""} />
         </CardContent>
         <CardFooter>
           <Button className="w-full">

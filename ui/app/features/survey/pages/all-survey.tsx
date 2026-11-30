@@ -1,4 +1,6 @@
 import SurveyCard from "../components/survey-card";
+import { supabase } from "~/postgres/supaclient";
+import type { Route } from "./+types/all-survey";
 import { SURVEY_ABI, SURVEY_FACTORY, SURVEY_FACTORY_ABI } from "../constant";
 import { useEffect, useState } from "react";
 import { createPublicClient, getContract, http } from "viem";
@@ -10,11 +12,31 @@ interface SurveyMeta {
   count: number;
   view: number | null;
   image: string | null;
-  address: string | null;
+  address: string;
 }
 
-export default function AllSurveys() {
-  const [surveys, setSurveys] = useState<SurveyMeta[]>([]);
+export const loader = async ({ request }: Route.LoaderArgs) => {
+  const { data, error } = await supabase
+    .from("all_survey_overview")
+    .select("*");
+  if (!error) {
+    return data.map((s) => {
+      return {
+        title: s.title!,
+        description: s.description!,
+        view: s.view,
+        count: s.count!,
+        image: s.image,
+        address: s.id!,
+      };
+    });
+  } else {
+    return [];
+  }
+};
+
+export default function AllSurveys({ loaderData }: Route.ComponentProps) {
+  const [surveys, setSurveys] = useState<SurveyMeta[]>(loaderData);
 
   const onChainLoader = async () => {
     const client = createPublicClient({
@@ -58,23 +80,23 @@ export default function AllSurveys() {
         count: 10,
         view: 1600,
         image: "https://avatars.githubusercontent.com/u/18018028?v=4",
-        address: null,
+        address: "",
       },
     ];
   };
 
   useEffect(() => {
     const onChainData = async () => {
-      await new Promise((resolve) => setTimeout(resolve, 5000));
       const onchainSurveys = await onChainLoader();
+      await new Promise((resolve) => setTimeout(resolve, 3000));
       setSurveys(onchainSurveys);
     };
     onChainData();
-    const offChainData = async () => {
-      const onchainSurveys = await offChainLoader();
-      setSurveys(onchainSurveys);
-    };
-    offChainData();
+    // const offChainData = async () => {
+    //   const onchainSurveys = await offChainLoader();
+    //   setSurveys(onchainSurveys);
+    // };
+    // offChainData();
   }, []);
 
   return (
@@ -89,7 +111,7 @@ export default function AllSurveys() {
           description={survey.description}
           view={1600}
           count={survey.count}
-          image={"https://avatars.githubusercontent.com/u/18018028?v=4"}
+          image={survey.image}
           address={survey.address}
         />
       ))}

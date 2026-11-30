@@ -41,6 +41,12 @@ export default defineConfig({
       type: "edr-simulated",
       chainType: "op",
     },
+    kairos: {
+      type: "http",
+      chainType: "l1",
+      url: "https://public-en-kairos.node.kaia.io",
+      accounts: [configVariable("KAIROS_PRIVATE_KEY")],
+    },
     sepolia: {
       type: "http",
       chainType: "l1",
